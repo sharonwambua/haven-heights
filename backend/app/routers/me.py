@@ -2,7 +2,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
 from ..database import get_db
-from ..deps import active_tenancy, current_user, landlord_only
+from ..deps import active_tenancy, current_user, landlord_only, landlord_id_of, owned
 from ..models import User
 from ..schemas import EstateOut, EstateUpdate, MeOut, ProfileUpdate
 from ..services.tenancy import estate_out, get_estate, tenant_out
@@ -14,7 +14,7 @@ def _me(db: Session, user: User) -> MeOut:
     tenancy = active_tenancy(db, user) if user.role == "TENANT" else None
     return MeOut(role=user.role, name=user.name, phone=user.phone, email=user.email,
                  emergency_contact=user.emergency_contact,
-                 tenant=tenant_out(db, tenancy) if tenancy else None, estate=estate_out(db))
+                 tenant=tenant_out(db, tenancy) if tenancy else None, estate=estate_out(db, landlord_id_of(db, user)))
 
 
 @router.get("/me", response_model=MeOut)
@@ -39,15 +39,15 @@ def update_me(body: ProfileUpdate, db: Session = Depends(get_db), user: User = D
 
 
 @router.get("/estate", response_model=EstateOut)
-def get_estate_info(db: Session = Depends(get_db), _: User = Depends(current_user)):
-    return estate_out(db)
+def get_estate_info(db: Session = Depends(get_db), user: User = Depends(current_user)):
+    return estate_out(db, landlord_id_of(db, user))
 
 
 @router.patch("/estate", response_model=EstateOut)
-def update_estate(body: EstateUpdate, db: Session = Depends(get_db), _: User = Depends(landlord_only)):
-    row = get_estate(db)
+def update_estate(body: EstateUpdate, db: Session = Depends(get_db), landlord: User = Depends(landlord_only)):
+    row = get_estate(db, landlord.id)
     row.estate_name = body.estate_name.strip()
     row.address = body.address.strip()
     row.payment_info = body.payment_info.strip()
     db.commit()
-    return estate_out(db)
+    return estate_out(db, landlord.id)

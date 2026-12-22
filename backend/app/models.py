@@ -1,6 +1,6 @@
 from datetime import date, datetime, timezone
 
-from sqlalchemy import Boolean, Date, DateTime, Float, ForeignKey, Integer, String, Text
+from sqlalchemy import Boolean, Date, DateTime, Float, ForeignKey, Integer, String, Text, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from .database import Base
@@ -24,8 +24,10 @@ class User(Base):
 
 class Unit(Base):
     __tablename__ = "units"
+    __table_args__ = (UniqueConstraint("landlord_id", "unit_number", name="uq_units_landlord_number"),)
     id: Mapped[int] = mapped_column(primary_key=True)
-    unit_number: Mapped[str] = mapped_column(String(12), unique=True)
+    unit_number: Mapped[str] = mapped_column(String(12))
+    landlord_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"), index=True)
     unit_type: Mapped[str] = mapped_column(String(30), default="Bedsitter")
     status: Mapped[str] = mapped_column(String(10), default="VACANT")  # VACANT | OCCUPIED
 

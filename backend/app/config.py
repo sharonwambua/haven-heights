@@ -15,10 +15,7 @@ class Settings(BaseSettings):
     bill_due_days: int = 7               # water bills fall due this many days after the reading
     firebase_credentials_file: str | None = None  # path to a Firebase service-account JSON
 
-    # The first landlord account is created on startup if none exists.
-    landlord_name: str = "Haven Heights Admin"
-    landlord_phone: str = "0700000000"
-    landlord_password: str = "changeme123"
+    support_email: str = ""  # shown on the privacy and account deletion pages
 
 
 settings = Settings()

@@ -33,3 +33,16 @@ def active_tenancy(db: Session, user: User) -> Tenancy | None:
     return db.scalar(
         select(Tenancy).where(Tenancy.tenant_id == user.id, Tenancy.active.is_(True))
     )
+
+
+def owned(db: Session, landlord: User, tenancy_id: int | None) -> Tenancy | None:
+    """The tenancy, only if it is in one of this landlord's units."""
+    t = db.get(Tenancy, tenancy_id) if tenancy_id else None
+    return t if t and t.unit.landlord_id == landlord.id else None
+
+
+def landlord_id_of(db: Session, user: User) -> int | None:
+    if user.role == "LANDLORD":
+        return user.id
+    t = active_tenancy(db, user)
+    return t.unit.landlord_id if t else None

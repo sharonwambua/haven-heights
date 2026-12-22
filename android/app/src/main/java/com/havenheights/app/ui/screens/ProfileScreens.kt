@@ -169,6 +169,7 @@ fun ProfileScreen(vm: HavenViewModel, nav: NavController) {
             }
 
             OutlineButton("Change password", { nav.navigate(Routes.PASSWORD) }, Modifier.fillMaxWidth())
+            LegalLinks()
             TextButton(onClick = { vm.logout() }, modifier = Modifier.fillMaxWidth()) { Text("Sign out", color = HavenColors.Burgundy) }
         }
     }

@@ -2,6 +2,8 @@ package com.havenheights.app.data
 
 // Field names are mapped from snake_case by Gson (see ApiFactory).
 
+data class RegisterRequest(val name: String, val phone: String, val password: String, val estateName: String)
+
 data class LoginRequest(val phone: String, val password: String)
 
 data class AuthResponse(val accessToken: String, val role: String, val name: String, val tenancyId: Int?)

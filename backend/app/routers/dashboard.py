@@ -3,7 +3,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from ..database import get_db
-from ..deps import active_tenancy, current_user
+from ..deps import active_tenancy, current_user, landlord_id_of, owned
 from ..models import Announcement, Bill, MaintenanceRequest, MeterReading, Notification, User, utcnow
 from ..schemas import AnnouncementOut, DashboardOut
 from ..config import settings
@@ -23,7 +23,7 @@ def tenant_dashboard(db: Session = Depends(get_db), user: User = Depends(current
     pending = db.scalars(select(Bill).where(Bill.tenancy_id == tenancy.id, Bill.status != "PAID")
                          .order_by(Bill.due_date)).all()
     outs = [bill_out(b) for b in pending]
-    notices = db.scalars(select(Announcement).order_by(Announcement.id.desc()).limit(3)).all()
+    notices = db.scalars(select(Announcement).where(Announcement.author_id == tenancy.unit.landlord_id).order_by(Announcement.id.desc()).limit(3)).all()
     open_requests = db.scalar(select(func.count()).select_from(MaintenanceRequest)
                               .where(MaintenanceRequest.tenancy_id == tenancy.id,
                                      MaintenanceRequest.status != "RESOLVED")) or 0
@@ -34,7 +34,7 @@ def tenant_dashboard(db: Session = Depends(get_db), user: User = Depends(current
         select(MeterReading).where(MeterReading.tenancy_id == tenancy.id, MeterReading.created_at >= month_start)))
 
     return DashboardOut(
-        tenant=tenant_out(db, tenancy), estate=estate_out(db),
+        tenant=tenant_out(db, tenancy), estate=estate_out(db, tenancy.unit.landlord_id),
         pending_total=sum(b.amount for b in outs if b.status == "PENDING"),
         awaiting_total=sum(b.amount for b in outs if b.status == "SUBMITTED"), overdue_total=sum(b.amount for b in outs if b.overdue),
         pending_bills=outs[:5],

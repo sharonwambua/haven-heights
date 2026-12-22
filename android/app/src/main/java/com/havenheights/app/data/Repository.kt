@@ -42,6 +42,7 @@ class Repository(private val api: HavenApi) {
         "Something went wrong (${e.code()})."
     }
 
+    suspend fun register(body: RegisterRequest) = call { api.register(body) }
     suspend fun login(phone: String, password: String) = call { api.login(LoginRequest(phone.trim(), password)) }
     suspend fun overview() = call { api.overview() }
     suspend fun tenants() = call { api.tenants() }

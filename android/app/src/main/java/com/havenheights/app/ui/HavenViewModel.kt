@@ -155,6 +155,17 @@ class HavenViewModel(private val app: HavenApplication) : ViewModel() {
         refreshAll()
     }
 
+    fun register(body: com.havenheights.app.data.RegisterRequest, onError: (String) -> Unit) = request(
+        call = { repo.register(body) },
+        onFail = { onError(it.message) },
+    ) { auth ->
+        session.save(auth)
+        _user.value = session.user()
+        app.push.register()
+        app.scheduleSync()
+        refreshAll()
+    }
+
     fun logout() {
         if (_user.value == null) return
         _user.value = null   // the UI returns to the sign-in screen at once

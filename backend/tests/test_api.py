@@ -17,8 +17,9 @@ def auth(token):
 def test_full_flow():
     with TestClient(app) as c:
         # landlord signs in
-        r = c.post("/auth/login", json={"phone": "0700000000", "password": "changeme123"})
-        assert r.status_code == 200, r.text
+        r = c.post("/auth/register", json={"name": "Owner One", "phone": "0700000000",
+                                           "password": "changeme123", "estate_name": "One"})
+        assert r.status_code == 201, r.text
         L = auth(r.json()["access_token"])
         assert c.post("/auth/login", json={"phone": "0700000000", "password": "nope"}).status_code == 401
 

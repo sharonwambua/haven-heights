@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session
 
 from ..config import settings
 from ..database import get_db
-from ..deps import current_user, landlord_only
+from ..deps import current_user, landlord_only, landlord_id_of, owned
 from ..models import Tenancy, User
 from ..schemas import LeaseUpdate, TenantOut
 from ..services.tenancy import tenant_out
@@ -18,8 +18,8 @@ _TYPES = {"application/pdf": ".pdf", "image/jpeg": ".jpg", "image/png": ".png"}
 
 
 @router.patch("/{tenancy_id}", response_model=TenantOut)
-def update_lease(tenancy_id: int, body: LeaseUpdate, db: Session = Depends(get_db), _: User = Depends(landlord_only)):
-    t = db.get(Tenancy, tenancy_id)
+def update_lease(tenancy_id: int, body: LeaseUpdate, db: Session = Depends(get_db), landlord: User = Depends(landlord_only)):
+    t = owned(db, landlord, tenancy_id)
     if t is None or not t.active:
         raise HTTPException(404, "Active tenant not found.")
     if body.lease_end and body.lease_end <= t.move_in_date:
@@ -33,8 +33,8 @@ def update_lease(tenancy_id: int, body: LeaseUpdate, db: Session = Depends(get_d
 
 @router.post("/{tenancy_id}/file", response_model=TenantOut)
 async def upload_agreement(tenancy_id: int, file: UploadFile = File(...), db: Session = Depends(get_db),
-                           _: User = Depends(landlord_only)):
-    t = db.get(Tenancy, tenancy_id)
+                           landlord: User = Depends(landlord_only)):
+    t = owned(db, landlord, tenancy_id)
     if t is None or not t.active:
         raise HTTPException(404, "Active tenant not found.")
     ext = _TYPES.get(file.content_type or "")
@@ -58,7 +58,7 @@ async def upload_agreement(tenancy_id: int, file: UploadFile = File(...), db: Se
 @router.get("/{tenancy_id}/file")
 def download_agreement(tenancy_id: int, db: Session = Depends(get_db), user: User = Depends(current_user)):
     t = db.get(Tenancy, tenancy_id)
-    if t is None or not t.lease_file_path:
+    if t is None or (user.role == "LANDLORD" and t.unit.landlord_id != user.id) or not t.lease_file_path:
         raise HTTPException(404, "No lease agreement has been attached yet.")
     if user.role != "LANDLORD" and t.tenant_id != user.id:
         raise HTTPException(403, "You can only view your own lease agreement.")

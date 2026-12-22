@@ -3,8 +3,8 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from ..database import get_db
-from ..deps import active_tenancy, current_user, landlord_only
-from ..models import MaintenanceRequest, Tenancy, User
+from ..deps import active_tenancy, current_user, landlord_only, landlord_id_of, owned
+from ..models import MaintenanceRequest, Tenancy, Unit, User
 from ..schemas import RequestCreate, RequestOut, RequestStatus, StatusUpdate
 from ..services import push
 
@@ -24,7 +24,7 @@ def request_out(r: MaintenanceRequest) -> RequestOut:
 def create_request(body: RequestCreate, background: BackgroundTasks, db: Session = Depends(get_db),
                    user: User = Depends(current_user)):
     if user.role == "LANDLORD":
-        tenancy = db.get(Tenancy, body.tenancy_id) if body.tenancy_id else None
+        tenancy = owned(db, user, body.tenancy_id) if body.tenancy_id else None
     else:
         tenancy = active_tenancy(db, user)
     if tenancy is None or not tenancy.active:
@@ -34,7 +34,7 @@ def create_request(body: RequestCreate, background: BackgroundTasks, db: Session
     db.add(req)
     db.commit()
     if user.role != "LANDLORD":
-        push.notify(background, db, push.landlord_user_ids(db),
+        push.notify(background, db, [tenancy.unit.landlord_id],
                     f"New {req.urgency.lower()} request from unit {tenancy.unit.unit_number}", req.title, "request")
     return request_out(req)
 
@@ -43,7 +43,10 @@ def create_request(body: RequestCreate, background: BackgroundTasks, db: Session
 def list_requests(status: RequestStatus | None = None, db: Session = Depends(get_db),
                   user: User = Depends(current_user)):
     query = select(MaintenanceRequest).order_by(MaintenanceRequest.created_at.desc())
-    if user.role != "LANDLORD":
+    if user.role == "LANDLORD":
+        query = (query.join(MaintenanceRequest.tenancy).join(Tenancy.unit)
+                 .where(Unit.landlord_id == user.id))
+    else:
         tenancy = active_tenancy(db, user)
         if tenancy is None:
             return []
@@ -55,9 +58,9 @@ def list_requests(status: RequestStatus | None = None, db: Session = Depends(get
 
 @router.patch("/{request_id}/status", response_model=RequestOut)
 def update_status(request_id: int, body: StatusUpdate, background: BackgroundTasks, db: Session = Depends(get_db),
-                  _: User = Depends(landlord_only)):
+                  landlord: User = Depends(landlord_only)):
     req = db.get(MaintenanceRequest, request_id)
-    if req is None:
+    if req is None or req.tenancy.unit.landlord_id != landlord.id:
         raise HTTPException(404, "Request not found.")
     req.status = body.status.value
     if body.landlord_note is not None:

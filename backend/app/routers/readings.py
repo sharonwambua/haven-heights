@@ -11,7 +11,7 @@ from sqlalchemy.orm import Session
 
 from ..config import settings
 from ..database import get_db
-from ..deps import active_tenancy, current_user, landlord_only
+from ..deps import active_tenancy, current_user, landlord_only, landlord_id_of, owned
 from ..models import Bill, MeterReading, Tenancy, User, utcnow
 from ..schemas import MyUsage, ReadingOut
 from ..services import meter_reader, push
@@ -45,7 +45,7 @@ class ReadingScanOut(BaseModel):
 
 
 @router.post("/readings/scan", response_model=ReadingScanOut)
-async def scan_reading(photo: UploadFile = File(...), _: User = Depends(landlord_only)):
+async def scan_reading(photo: UploadFile = File(...), landlord: User = Depends(landlord_only)):
     """Suggest a meter reading; a landlord must still review and save it manually."""
     if not (photo.content_type or "").startswith("image/"):
         raise HTTPException(422, "Please upload a meter photo.")
@@ -79,7 +79,7 @@ async def save_reading(
     db: Session = Depends(get_db),
     landlord: User = Depends(landlord_only),
 ):
-    tenancy = db.get(Tenancy, tenancy_id)
+    tenancy = owned(db, landlord, tenancy_id)
     if tenancy is None or not tenancy.active:
         raise HTTPException(404, "Active tenant not found.")
     if source not in ("MANUAL", "AI"):
@@ -140,7 +140,7 @@ async def save_reading(
 @router.get("/tenants/{tenancy_id}/readings", response_model=list[ReadingOut])
 def tenant_readings(tenancy_id: int, db: Session = Depends(get_db), user: User = Depends(current_user)):
     tenancy = db.get(Tenancy, tenancy_id)
-    if tenancy is None:
+    if tenancy is None or (user.role == "LANDLORD" and tenancy.unit.landlord_id != user.id):
         raise HTTPException(404, "Tenant not found.")
     if user.role != "LANDLORD" and tenancy.tenant_id != user.id:
         raise HTTPException(403, "You can only view your own readings.")
@@ -169,9 +169,9 @@ def my_usage(db: Session = Depends(get_db), user: User = Depends(current_user)):
 
 
 def _can_view(db: Session, user: User, reading: MeterReading) -> bool:
-    if user.role == "LANDLORD":
-        return True
     tenancy = db.get(Tenancy, reading.tenancy_id)
+    if user.role == "LANDLORD":
+        return owned(db, user, reading.tenancy_id) is not None
     return tenancy is not None and tenancy.tenant_id == user.id
 
 
@@ -189,10 +189,10 @@ def reading_photo(reading_id: int, db: Session = Depends(get_db), user: User = D
 
 
 @router.delete("/readings/{reading_id}", status_code=204)
-def delete_reading(reading_id: int, db: Session = Depends(get_db), _: User = Depends(landlord_only)):
+def delete_reading(reading_id: int, db: Session = Depends(get_db), landlord: User = Depends(landlord_only)):
     """Undo a mistaken reading. Only the latest one per tenant, so billing history stays consistent."""
     reading = db.get(MeterReading, reading_id)
-    if reading is None:
+    if reading is None or owned(db, landlord, reading.tenancy_id) is None:
         raise HTTPException(404, "Reading not found.")
     latest_id = db.scalar(select(func.max(MeterReading.id)).where(MeterReading.tenancy_id == reading.tenancy_id))
     if reading.id != latest_id:

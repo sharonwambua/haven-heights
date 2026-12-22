@@ -34,6 +34,13 @@ class Category(str, Enum):
 
 
 # ---- auth ----
+class RegisterIn(BaseModel):
+    name: str = Field(min_length=2, max_length=80)
+    phone: str = Field(min_length=9, max_length=20)
+    password: str = Field(min_length=8, max_length=72)
+    estate_name: str = Field(min_length=2, max_length=80)
+
+
 class LoginIn(BaseModel):
     phone: str
     password: str = Field(max_length=64)

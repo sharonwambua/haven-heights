@@ -12,14 +12,14 @@ if (file("google-services.json").exists()) {
 
 android {
     namespace = "com.havenheights.app"
-    compileSdk = 34
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "com.havenheights.app"
         minSdk = 26
-        targetSdk = 34
+        targetSdk = 36
         versionCode = 1
-        versionName = "0.1.0"
+        versionName = "1.0.0"
     }
 
     buildTypes {
@@ -31,7 +31,7 @@ android {
             )
         }
         release {
-            buildConfigField("String", "API_BASE_URL", "\"https://api.your-domain.example/\"")
+            buildConfigField("String", "API_BASE_URL", "\"${providers.gradleProperty("API_BASE_URL").getOrElse("https://api.your-domain.example/")}\"")
             isMinifyEnabled = false
         }
     }

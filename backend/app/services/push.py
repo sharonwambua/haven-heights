@@ -12,7 +12,7 @@ from sqlalchemy.orm import Session
 
 from ..config import settings
 from ..database import SessionLocal
-from ..models import DeviceToken, Notification, Tenancy, User
+from ..models import DeviceToken, Notification, Tenancy, Unit, User
 
 log = logging.getLogger("haven.push")
 _app = None
@@ -37,12 +37,9 @@ def _firebase():
     return _app
 
 
-def tenant_user_ids(db: Session) -> list[int]:
-    return list(db.scalars(select(Tenancy.tenant_id).where(Tenancy.active.is_(True))))
-
-
-def landlord_user_ids(db: Session) -> list[int]:
-    return list(db.scalars(select(User.id).where(User.role == "LANDLORD")))
+def tenant_user_ids(db: Session, landlord_id: int) -> list[int]:
+    return list(db.scalars(select(Tenancy.tenant_id).join(Tenancy.unit)
+                           .where(Unit.landlord_id == landlord_id, Tenancy.active.is_(True))))
 
 
 def notify(background: BackgroundTasks, db: Session, user_ids: list[int], title: str, body: str, kind: str) -> None:

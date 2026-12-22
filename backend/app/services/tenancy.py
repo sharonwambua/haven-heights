@@ -39,18 +39,18 @@ def tenant_out(db: Session, t: Tenancy) -> TenantOut:
     )
 
 
-def get_estate(db: Session) -> EstateSettings:
-    row = db.get(EstateSettings, 1)
+def get_estate(db: Session, landlord_id: int) -> EstateSettings:
+    row = db.get(EstateSettings, landlord_id)  # one settings row per landlord
     if row is None:
-        row = EstateSettings(id=1)
+        row = EstateSettings(id=landlord_id)
         db.add(row)
         db.commit()
     return row
 
 
-def estate_out(db: Session) -> EstateOut:
-    row = get_estate(db)
-    landlord = db.scalar(select(User).where(User.role == "LANDLORD"))
+def estate_out(db: Session, landlord_id: int) -> EstateOut:
+    row = get_estate(db, landlord_id)
+    landlord = db.get(User, landlord_id)
     return EstateOut(estate_name=row.estate_name, address=row.address, payment_info=row.payment_info,
                      landlord_name=landlord.name if landlord else "", landlord_phone=landlord.phone if landlord else "")
 

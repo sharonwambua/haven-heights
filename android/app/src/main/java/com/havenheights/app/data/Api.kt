@@ -15,6 +15,7 @@ import retrofit2.http.*
 import java.util.concurrent.TimeUnit
 
 interface HavenApi {
+    @POST("auth/register") suspend fun register(@Body body: RegisterRequest): AuthResponse
     @POST("auth/login") suspend fun login(@Body body: LoginRequest): AuthResponse
     @POST("auth/change-password") suspend fun changePassword(@Body body: ChangePasswordBody)
 

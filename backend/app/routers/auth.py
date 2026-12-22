@@ -4,11 +4,26 @@ from sqlalchemy.orm import Session
 
 from ..database import get_db
 from ..deps import active_tenancy, current_user
-from ..models import User
-from ..schemas import ChangePasswordIn, LoginIn, TokenOut
+from ..models import EstateSettings, User
+from ..schemas import ChangePasswordIn, LoginIn, RegisterIn, TokenOut
 from ..security import create_token, hash_password, normalize_phone, verify_password
 
 router = APIRouter(prefix="/auth", tags=["auth"])
+
+
+@router.post("/register", response_model=TokenOut, status_code=201)
+def register_landlord(body: RegisterIn, db: Session = Depends(get_db)):
+    phone = normalize_phone(body.phone)
+    if len(phone) < 10:
+        raise HTTPException(422, "Enter a valid phone number.")
+    if db.scalar(select(User).where(User.phone == phone)):
+        raise HTTPException(409, "An account with this phone number already exists.")
+    user = User(role="LANDLORD", name=body.name.strip(), phone=phone, password_hash=hash_password(body.password))
+    db.add(user)
+    db.flush()
+    db.add(EstateSettings(id=user.id, estate_name=body.estate_name.strip()))
+    db.commit()
+    return TokenOut(access_token=create_token(user.id), role=user.role, name=user.name, tenancy_id=None)
 
 
 @router.post("/login", response_model=TokenOut)
