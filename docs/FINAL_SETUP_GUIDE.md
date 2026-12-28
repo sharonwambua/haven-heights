@@ -4,7 +4,7 @@
 **Project:** Haven Heights — Rental and Property Management Application  
 **Technology stack:** Python 3.11, FastAPI, Kotlin, Jetpack Compose, SQLite and three trained CNN models.
 
-This guide covers local development setup and verification. The demo credentials and HTTP configuration are for development only; secure the application before deployment.
+This guide covers local development setup and verification. Local HTTP configuration is for development only; secure the application before deployment.
 
 ## 1. Requirements
 
