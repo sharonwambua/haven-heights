@@ -28,6 +28,8 @@ class Settings(BaseSettings):
                 raise ValueError(
                     "Production requires SECRET_KEY to be set to a random value of at least 32 characters."
                 )
+            if not self.support_email.strip():
+                raise ValueError("Production requires SUPPORT_EMAIL for privacy and account-deletion requests.")
         return self
 
 
