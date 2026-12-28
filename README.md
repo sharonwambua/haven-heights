@@ -157,6 +157,7 @@ Colours live in `ui/theme/Theme.kt`. Headings use the system serif; body text us
 | PATCH | `/requests/{id}/status` | landlord |
 | POST / DELETE | `/announcements` | landlord |
 | GET | `/announcements` | all |
+| GET | `/privacy`, `/delete-account` | public |
 
 ## Next steps
 
