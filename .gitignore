@@ -16,9 +16,11 @@ android/local.properties
 *.keystore
 google-services.json
 secrets.properties
-backend/firebase.json
-backend/service-account*.json
-backend/*firebase-adminsdk*.json
+.env.*
+!.env.example
+**/*firebase*.json
+**/*service-account*.json
+**/*serviceAccount*.json
 
 # Android / Gradle
 .gradle/
