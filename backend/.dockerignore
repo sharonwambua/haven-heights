@@ -2,5 +2,9 @@
 __pycache__
 *.db
 uploads
-.env
+.env*
 tests
+google-services.json
+**/*firebase*.json
+**/*service-account*.json
+**/*serviceAccount*.json

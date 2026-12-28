@@ -16,7 +16,7 @@ async def lifespan(_: FastAPI):
 
 app = FastAPI(title="Haven Heights API", version="0.1.0", lifespan=lifespan)
 for module in (auth, me, tenants, leases, readings, bills, requests, announcements, notifications, dashboard,
-               overview, devices):
+               overview, devices, legal):
     app.include_router(module.router)
 
 

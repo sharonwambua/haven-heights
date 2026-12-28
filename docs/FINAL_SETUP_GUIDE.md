@@ -4,7 +4,7 @@
 **Project:** Haven Heights — Rental and Property Management Application  
 **Technology stack:** Python 3.11, FastAPI, Kotlin, Jetpack Compose, SQLite and three trained CNN models.
 
-This guide covers local development setup and verification. The demo credentials and HTTP configuration are for development only; secure the application before deployment.
+This guide covers local development setup and verification. Local HTTP configuration is for development only; secure the application before deployment.
 
 ## 1. Requirements
 
@@ -64,18 +64,17 @@ Open the API documentation on the computer at:
 
 Keep the backend terminal open while using the Android application.
 
-## 4. Demo login credentials
+## 4. Create development accounts
 
-These accounts are for development/demo use only. Change passwords and secrets before deployment or exposing the application to other users.
+The current backend does not automatically create demo accounts or sample tenant records. On a fresh database:
 
-| Account | Name | Phone | Password | Unit |
-|---|---|---|---|---|
-| Landlord | Haven Heights Admin | 0700000000 | changeme123 | — |
-| Tenant | Mary Mutua | 0712000001 | tenant123 | A1 |
-| Tenant | John Kioko | 0712000002 | tenant123 | A2 |
-| Tenant | Grace Nduku | 0712000003 | tenant123 | B1 |
+1. Start the backend.
+2. Open the Android app and use the landlord registration flow to create the first landlord account.
+3. Sign in as the landlord.
+4. Register tenant accounts from the landlord interface.
 
-Log in using the phone number and password. Demo tenants are seeded only when their phone numbers do not already exist. The landlord account is created on startup only if no landlord exists; default details can be overridden through backend environment settings.
+Use test phone numbers and non-reused passwords during development. Never publish real tenant information or development credentials in screenshots, sample data or the Play Store listing.
+
 
 ## 5. Android Studio backend configuration
 
@@ -155,7 +154,23 @@ The intended workflow is to locate the display, determine orientation, extract i
 
 Successful dependency installation does not prove that the models load or predict accurately. Test model loading, real meter images and the complete Android-to-backend workflow before declaring the AI feature production-ready.
 
-## 9. Troubleshooting
+
+## 9. Production environment
+
+For a hosted backend, configure environment variables on the hosting provider rather than committing a real .env file:
+
+- APP_ENV=production
+- SECRET_KEY: a randomly generated secret with at least 32 characters. Do not reuse the example value.
+- DATABASE_URL: the production PostgreSQL connection string.
+- SUPPORT_EMAIL: a monitored email address for privacy and account-deletion requests.
+- POSTGRES_PASSWORD: a strong database password when using the supplied Compose setup.
+- FIREBASE_CREDENTIALS_FILE: optional path to the server-side Firebase service-account JSON.
+
+The API now refuses to start in production mode if the signing key is weak or the support email is missing. Keep Firebase service-account JSON outside Git and outside Docker build contexts. Configure HTTPS before connecting a release Android build.
+
+The public policy pages are available at /privacy and /delete-account. These pages provide contact-based deletion instructions; they do not yet implement an in-app account deletion workflow. That workflow must be completed and tested before Play Store submission.
+
+## 10. Troubleshooting
 
 | Problem | What to check |
 |---|---|
@@ -178,7 +193,7 @@ Successful dependency installation does not prove that the models load or predic
 
 Do not consider registration complete until a new tenant can be registered and successfully logged in.
 
-## 10. Starting the project again
+## 11. Starting the project again
 
 ### Backend
 
@@ -198,7 +213,7 @@ uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
 
 To stop the backend, press **Ctrl+C** in its terminal. To stop the Android app, use the **Stop** button in Android Studio.
 
-## 11. Final verification checklist
+## 12. Final verification checklist
 
 - [ ] Python 3.11 environment created.
 - [ ] Backend dependencies installed.

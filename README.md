@@ -72,16 +72,14 @@ existing lower-reading and large-jump checks still apply.
 cd backend
 python -m venv .venv && source .venv/bin/activate      # Windows: .venv\\Scripts\\activate
 pip install -r requirements.txt
-cp .env.example .env                                   # change SECRET_KEY before real use
+cp .env.example .env                                   # configure APP_ENV, SECRET_KEY and SUPPORT_EMAIL for production
 uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
 ```
 
 - API docs: http://localhost:8000/docs
-- A demo landlord account is already configured on a fresh installation: **0700000000 / changeme123**.
-- On first startup, Haven Heights automatically creates the landlord account and starter records: three occupied units, three demo tenants, rent and water bills, a meter reading, a maintenance request, estate payment details and an announcement. Seeding is safe to repeat and does not duplicate existing demo tenants.
-- Demo tenant logins: **0712000001 / tenant123** (Mary Mutua), **0712000002 / tenant123** (John Kioko), **0712000003 / tenant123** (Grace Nduku).
-- You can also run `python -m app.seed_demo` manually if you need to restore missing starter data.
-- Database tables are created and upgraded automatically on start (Alembic). After changing a model: `alembic revision --autogenerate -m "what changed"`.
+- Create the first landlord account through the app's landlord registration flow. The backend does not seed demo accounts or sample tenant records on startup.
+- Register tenant accounts from the landlord account after signing in.
+- Database tables are upgraded automatically on start (Alembic). After changing a model: `alembic revision --autogenerate -m "what changed"`.
 - Tests: `python -m pytest`
 - Water rate and the "large jump" threshold are in `.env` (`WATER_RATE_PER_UNIT`, `LARGE_JUMP_UNITS`).
 
@@ -91,7 +89,7 @@ uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
 2. Emulator: nothing to change. It reaches your PC through `http://10.0.2.2:8000/`.
    Real phone: set the debug `API_BASE_URL` in `android/app/build.gradle.kts` to your PC's
    LAN address (for example `http://192.168.1.20:8000/`) and keep both on the same Wi-Fi.
-3. Run, then sign in with the demo landlord credentials above. For real deployment, change the demo password and `SECRET_KEY` in `.env`.
+3. Run, then create or sign in with a landlord account. Do not use development credentials for real deployment.
 
 Release builds must point at an `https://` address.
 
@@ -110,7 +108,7 @@ Without these two files the app and server run normally; notifications are simpl
 
 ```bash
 cd backend
-cp .env.example .env     # set SECRET_KEY, POSTGRES_PASSWORD, landlord details
+cp .env.example .env     # set APP_ENV=production, a random SECRET_KEY (32+ chars), POSTGRES_PASSWORD and SUPPORT_EMAIL
 docker compose up -d --build
 ```
 
@@ -159,6 +157,7 @@ Colours live in `ui/theme/Theme.kt`. Headings use the system serif; body text us
 | PATCH | `/requests/{id}/status` | landlord |
 | POST / DELETE | `/announcements` | landlord |
 | GET | `/announcements` | all |
+| GET | `/privacy`, `/delete-account` | public |
 
 ## Next steps
 
@@ -168,4 +167,4 @@ Colours live in `ui/theme/Theme.kt`. Headings use the system serif; body text us
 
 ## Project documentation
 
-- [Final Development Setup Guide](docs/FINAL_SETUP_GUIDE.md) — Windows/Python 3.11 backend setup, Android connectivity, demo accounts, AI model setup, troubleshooting and verification checklist.
+- [Final Development Setup Guide](docs/FINAL_SETUP_GUIDE.md) — Windows/Python 3.11 backend setup, Android connectivity, account creation, AI model setup, production configuration and verification checklist.
