@@ -72,7 +72,7 @@ existing lower-reading and large-jump checks still apply.
 cd backend
 python -m venv .venv && source .venv/bin/activate      # Windows: .venv\\Scripts\\activate
 pip install -r requirements.txt
-cp .env.example .env                                   # change SECRET_KEY before real use
+cp .env.example .env                                   # configure APP_ENV, SECRET_KEY and SUPPORT_EMAIL for production
 uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
 ```
 
@@ -167,4 +167,4 @@ Colours live in `ui/theme/Theme.kt`. Headings use the system serif; body text us
 
 ## Project documentation
 
-- [Final Development Setup Guide](docs/FINAL_SETUP_GUIDE.md) — Windows/Python 3.11 backend setup, Android connectivity, demo accounts, AI model setup, troubleshooting and verification checklist.
+- [Final Development Setup Guide](docs/FINAL_SETUP_GUIDE.md) — Windows/Python 3.11 backend setup, Android connectivity, account creation, AI model setup, production configuration and verification checklist.
